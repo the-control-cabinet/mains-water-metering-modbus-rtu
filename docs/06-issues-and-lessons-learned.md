@@ -101,6 +101,11 @@ Each issue is written up as **symptom → cause → fix → evidence**. They are
 - **Cause:** renaming in ESPHome creates a new entity ID; the old one becomes `unavailable`.
 - **Fix:** delete the orphans under Settings → Entities after each rename.
 
+### 17. The meter can't see draws from an unvented cylinder's expansion vessel (1 Dec 2026)
+- **Symptom:** a cylinder inlet fell from 3.8 to 2.5 bar over 3.5 hours while this meter showed no flow at all.
+- **Cause:** while a cylinder sits above its pressure reducing valve's shut-off pressure (~2.5 bar here), the valve stays shut. Any draw on that side comes out of the cylinder's expansion vessel, or from the cylinder cooling, and none of it passes the meter. Flow only registers once the pressure falls to the shut-off point and the valve reopens (here 15:02: ~2 L, inlet back up 2.43 → 2.64 bar).
+- **Lesson:** small hot-side draws after a reheat are invisible to a mains meter. Read the cylinder inlet pressure alongside it ([plant repo doc 05](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/05-dhw-cylinders-expansion-and-tundish.md#addendum-1-dec-2026-what-the-inlet-pressures-show-and-why-the-vessels-sit-idle)).
+
 ---
 
 ## D. Dashboard
