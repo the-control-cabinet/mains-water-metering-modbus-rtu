@@ -170,6 +170,7 @@ Full method, every run and the analysis are in **[docs/04-calibration-and-testin
 | Last draw | Volume, Duration, Peak Flow, Finished (timestamp), Log (one-line summary), Draw Count |
 | Diagnostics | Meter Flow (uncorrected), Last Draw Raw Volume, Low Flow Suppressed, Flow At Meter Limit |
 | Meter Stats (60 s) | Velocity, Sound Speed, Total (Positive/Negative), Flow Today/Month, Signal Quality, Up/Down Strength, Travel Time Ratio, Error Code, Reynolds No., Pipe Factor, Working Timer |
+| On the board only (`internal`) | Raw meter flow, Utility Pressure Raw Voltage, Sensor Output Voltage (hidden 2 Dec: they wrote ~1,350 database rows an hour for calibration-only values; un-hide temporarily to re-calibrate). Debug heap/loop sensors retired 2 Dec. |
 
 **Home Assistant**
 
