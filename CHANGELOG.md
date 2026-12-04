@@ -3,6 +3,7 @@
 How the design evolved. Dates are 2026.
 
 ## Hardware and comms
+- **4 Dec:** cold mains NTC fitted upstream of the stopcock (GPIO4, 10k, 100 nF) and flashed; new package `cold_mains.yaml` (mains temperature at the end of draws feeding the cylinders' cold feed, hot water energy stored/used/reheated, shower heat and cost, L8 and frost alerts, ratio and sound speed into long-term statistics). Doc 08 §9: the November under-read recovered by itself and wasn't temperature-driven; a 0.949 site scale is staged, not flashed (~10 Dec). `secrets.example.yaml` gains the fallback hotspot SSID.
 - **2 Dec:** the two pressure-voltage sensors made `internal` (calibration-only values, ~1,350 database rows an hour; now zero, measured over 9.8 h) and the debug heap/loop sensors retired. Flow, pressure, water used and draw tracking unchanged, at full resolution.
 - **1 Dec:** lesson 17: the meter is blind to draws on an unvented cylinder's side while it's above the pressure reducing valve's shut-off pressure (expansion vessel and cooling); read the inlet pressure alongside it (doc 06).
 - **16-17 Nov:** SEN0257 pressure calibrated at the pin (ESP32 ADC ~15 mV low, gain ~0.2 %; divider 0.662; zero 0.480 V; net +0.025 bar at 3 bar); 10 µF at GPIO9 (noise 25-45 % lower); span confirmed without a reference gauge from the 5.87 m height to the cylinder inlets (overnight difference 0.55-0.58 bar = 0.576 bar), so no span gain (doc 04).

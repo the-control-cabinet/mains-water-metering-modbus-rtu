@@ -9,6 +9,9 @@
 # The flow-correction lookup table is SPECIFIC TO ONE INSTALLATION
 # (22 mm copper, TS-2 transducers, Standard S type, W method, 24.41 mm spacing,
 # M45 = 1.5). Re-calibrate before using it on your own pipe: docs/04-calibration-and-testing.md
+#
+# 4 Dec 2026: cold mains inlet NTC on GPIO4 fitted and live (as flashed). A site scale of 0.949 against the
+# Yorkshire Water meter is staged but NOT flashed (decision ~10 Dec): docs/08.
 # =============================================================================
 
 substitutions:
@@ -554,31 +557,49 @@ sensor:
 
   # Debug diagnostics (heap free, heap max block, loop time) retired 2 Dec 2026 once the board was proven stable.
 
-  # --- OPTIONAL, NOT YET FITTED: strap-on 10k NTC on the pipe (3.3 V - 10k - GPIO4 - NTC - GND, 100 nF across NTC) ---
-  # - platform: adc
-  #   pin: GPIO4
-  #   id: pipe_ntc_adc
-  #   attenuation: 12db
-  #   samples: 16
-  #   update_interval: 10s
-  # - platform: resistance
-  #   id: pipe_ntc_res
-  #   sensor: pipe_ntc_adc
-  #   configuration: DOWNSTREAM
-  #   resistor: 10kOhm
-  # - platform: ntc
-  #   sensor: pipe_ntc_res
-  #   name: "Mains Pipe Temperature"
-  #   unit_of_measurement: "°C"
-  #   accuracy_decimals: 1
-  #   calibration:
-  #     b_constant: 3977
-  #     reference_temperature: 25°C
-  #     reference_resistance: 10kOhm
-  #   filters:
-  #     - sliding_window_moving_average:
-  #         window_size: 6
-  #         send_every: 3
+  # ===========================================================
+  # Cold mains inlet temperature (NTC 10k B3977, strap-on)  - added 4 Dec 2026
+  # 3V3 -> 10k -> GPIO4 -> NTC -> GND; 100 nF fitted GPIO4-3V3 (in parallel with the 10k, screw terminals,
+  # no Wagos). Upstream of the stopcock and the TS-2 transducers.
+  # Strapped to the incoming copper, at least 20 cm from the ultrasonic
+  # flow meter transducers; thermal paste + 2-3 turns of foam tape over it.
+  # ===========================================================
+  - platform: adc
+    pin: GPIO4
+    id: cold_mains_adc
+    attenuation: 12db
+    update_interval: 1s
+    internal: true
+    filters:
+      - median:
+          window_size: 5
+          send_every: 5
+          send_first_at: 5
+
+  - platform: resistance
+    id: cold_mains_ohm
+    sensor: cold_mains_adc
+    configuration: DOWNSTREAM
+    resistor: 10kOhm
+    internal: true
+    filters:
+      # guard: probe open (>200k) or shorted (<100 ohm) -> unavailable, not a fake temperature
+      - lambda: |-
+          if (x > 200000.0f || x < 100.0f) return NAN;
+          return x;
+
+  - platform: ntc
+    sensor: cold_mains_ohm
+    name: "Utility Cold Mains Temperature"
+    id: cold_mains_temperature
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    calibration:
+      b_constant: 3977
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+    filters:
+      - delta: 0.1   # publish only on a 0.1 °C change (median of 5 readings, every 5 s)
 
 text_sensor:
   - platform: template

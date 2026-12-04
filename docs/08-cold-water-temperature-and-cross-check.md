@@ -71,3 +71,33 @@ The README's "about 0.07 bar sag" applies to small draws. At shower flows (7-9 L
 **17 Nov in detail (from the history):** the 20 L/min cap engaged for 36 s in total; the drift guard never fired; dropouts lasted at most 6 s. The meter's reverse total grew by 163 L, but that is **at-rest jitter around zero**, not lost water (it does make the meter's own today/month totals meaningless). Every draw was counted, but **under-read**, while the travel-time ratio sat at 104-108 % during the morning showers.
 
 **Conclusion unchanged:** the shortfall is a **scale** error that grows as the water cools (§1-3), not missed draws. **Next:** a cold-water bucket test (10 L, three flow rates × three fills, noting the meter's draw volume and raw totaliser each time) to refit the correction table; then the one-off spacing and pipe-settings check; then the temperature/ratio-based correction.
+
+## 9. Addendum (4 Dec 2026): the cold mains probe, what the meter error really followed, and what the probe feeds
+
+**Probe fitted.** A 10k B3977 strap-on NTC on the incoming copper **upstream of the stopcock and the TS-2 transducers** (closest to the incoming supply, at least 20 cm from the transducers), with paste and foam tape. Wiring on screw terminals only: 3V3 -10k- GPIO4 -NTC- GND, and 100 nF from GPIO4 to 3V3 (in parallel with the 10k; to 3V3 rather than GND for lack of a junction, which passes 3V3 ripple, but the jitter at rest is ±0.1-0.15 K, fine). Firmware: median of 5 one-second readings, 0.1 K delta, open/short guard. At rest the pipe drifts towards the ~22 °C room (14.1 °C after fitting); during a draw it reaches the mains in about 30 s (9.4-9.6 °C on 4 Dec).
+
+**The November error wasn't temperature.** Daily TUF total (corrected) ÷ the Yorkshire Water smart meter:
+
+| Period | TUF ÷ YW | Notes |
+|---|---|---|
+| 23 Oct-1 Nov | 0.87-1.12 | |
+| 2-17 Nov | slid 0.78 → **0.42-0.52** (11-17 Nov) | ratio 108-109 %, sound speed ~1,367 m/s in draws |
+| 18-23 Nov | recovered 0.73 → 0.98 | nothing touched (gel, clamp, menu, pipe) |
+| 24-30 Nov | **1.02-1.12 (mean 1.054)** | ratio 104.3-104.7 %, sound speed 1,406-1,411 m/s |
+
+Late November was **colder** (outdoor 1-4 °C) than mid-November (3-6 °C), yet the error went away. So a temperature-driven correction isn't supported by the data (and there's no temperature spread in the good period to fit one). The mid-November slide and recovery remain unexplained; the travel-time ratio is the best live indicator of when the meter is out of its window.
+- **Site scale staged, not flashed:** 0.949 (= 1/1.054) applied to the corrected flow, plus the ratio and sound speed in long-term statistics. Decision about 10 Dec with more water-company days; until then the ratio and sound speed are kept in long-term statistics through `customize` (no reflash). If the ratio leaves 103-106 % or the cross-check drifts beyond ±10 % for 3+ days: bucket test.
+
+**What the probe feeds ([`cold_mains.yaml`](../config/homeassistant/cold_mains.yaml)):**
+- **Mains water temperature**, taken at the end of draws of 60 s or more (the pipe has flushed by then), smoothed half-way to each new reading, kept across restarts. 60 s rather than 90 s so cistern refills count (a ~0.3-0.5 °C warm bias accepted).
+- **Hot water estimate:** sets the cylinders' cold feed helper (litres at 40 °C, % charge) to 0.1 °C after each draw, after restarts and if the helper is reset ([heating-plant-monitoring-esphome doc 14](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/14-hot-water-stratification.md)). First value 8.8 °C against the fixed 14 °C used before.
+- **Hot water energy stored** (both cylinders, above the mains), **used and reheated today**, and the **heat, gas and cost of each master en-suite shower**.
+- **Alerts:** cold water still ≥ 20 °C after 2 min of flow (HSE L8, a summer check); incoming main below 3 °C for 10 min (frost).
+- **Daily digest:** a hot water line (mains, stored, used, reheated).
+- **Next (needs a few days of data):** hidden-flow detection: at rest the pipe should warm towards the room; if it stays cold for hours, water is moving below the meter's cut-off (cistern fill valve, a weeping expansion relief valve, a filling-loop top-up).
+
+**Lessons.**
+- Don't fit a correction to the variable you happen to have just measured: the data showed the error followed something else.
+- A strap-on probe reads the mains only while water flows; take the value at the end of a draw, not at rest.
+- Home Assistant loads only `*.yaml` from a packages folder: a file saved without the extension is silently ignored.
+

@@ -74,7 +74,7 @@ A second aim was to treat the project as a **building-automation exercise**: a r
 | D8 | Dashboard: 14 gauges, status panel, bill panel, draw chart, pressure graph | [config/dashboards](config/dashboards/water-view.yaml) | ✅ |
 | D9 | Steady-low-flow (drift / slow-leak) phone alert | [automations.yaml](config/homeassistant/automations.yaml) | ✅ tested |
 | D10 | Issues log and lessons learned | [docs/06](docs/06-issues-and-lessons-learned.md) | ✅ |
-| D11 | Sensors-slipped alert, pipe-temperature NTC, water-company cross-check | [docs/07](docs/07-roadmap.md) | ⏳ |
+| D11 | Sensors-slipped alert, pipe-temperature NTC, water-company cross-check | [docs/07](docs/07-roadmap.md), [docs/08](docs/08-cold-water-temperature-and-cross-check.md) | ✅ Cold mains NTC (4 Dec) and cross-check · ⏳ sensors-slipped alert, site scale (~10 Dec) |
 
 ## 4. System architecture
 
@@ -119,7 +119,8 @@ flowchart LR
 | Very short, fast draws (< 40 s) | Up to 11-12 % low (start/end edge effects) |
 | Lowest flow counted | About 0.4 L/min (below that is dead band) |
 | Signal quality in service | Q 83-88 %, travel-time ratio 102.9-104.3 % (autumn); **108-109 % during cold draws in November**, outside the ±3 % window ([doc 08](docs/08-cold-water-temperature-and-cross-check.md)) |
-| Smart-meter cross-check | **37-52 % of the smart meter, 13-17 Nov** (≈50 % low on 12 Nov) as the mains cooled: every draw counted but under-read, a scale error; bucket test next ([doc 08 §8](docs/08-cold-water-temperature-and-cross-check.md#8-addendum-18-19-nov-2026-the-cross-check-fixed-and-five-days-of-figures)) |
+| Smart-meter cross-check | 37-52 % of the smart meter 13-17 Nov, recovered 18-23 Nov with nothing touched, **1.02-1.12 (mean 1.054) 24-30 Nov**: not temperature-driven ([doc 08 §9](docs/08-cold-water-temperature-and-cross-check.md#9-addendum-4-dec-2026-the-cold-mains-probe-what-the-meter-error-really-followed-and-what-the-probe-feeds)) |
+| Cold mains temperature | **8.8-9.6 °C** at the end of draws (4 Dec), feeding the cylinders' hot water estimate, hot water energy and shower heat |
 | Modbus reliability | 48/48 flow polls on time over 47 s after the timing fix; no parse failures |
 | Mains pressure | 3.0-4.0 bar (≈2.9-3.0 bar on November evenings, ~2.9 bar overnight); about 0.07 bar sag on small draws, **~0.5-0.6 bar at shower flows** (7-9 L/min). Calibrated at the pin (16 Nov, +0.025 bar) and span-checked against the 5.87 m height to the cylinder inlets (no span gain needed) |
 | Real showers measured | 140 L in about 9 min, 200 L in about 12 min (about 16 L/min) |
@@ -237,7 +238,7 @@ This project is documented on my YouTube channel **[The Control Cabinet](https:/
 ├── config/
 │   ├── esphome/        esp32-utility-room.yaml, secrets.example.yaml
 │   ├── homeassistant/  templates, utility_meter, input_number, automations, scripts, themes/,
-│   │                   water_meter_crosscheck.yaml, water_tariff.yaml
+│   │                   water_meter_crosscheck.yaml, water_tariff.yaml, cold_mains.yaml
 │   └── dashboards/     water-view.yaml (complete), gauge-stack.yaml, right-column.yaml
 └── data/               calibration_runs.csv, lookup_table.csv, verification_draws.csv
 ```

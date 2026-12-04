@@ -1,0 +1,225 @@
+# /config/packages/cold_mains.yaml
+# Uses of the cold mains NTC on the utility room board (fitted 4 Dec 2026, upstream of the stopcock).
+# At rest the probe drifts towards the ~22 °C room; during a draw it reads the incoming mains within
+# about 30 s (4 Dec test: 14.1 -> 9.4 °C). So the mains temperature is taken at the END of draws that
+# lasted at least 60 s (v4; was 90 s: ~0.3-0.5 °C warm bias accepted to catch cistern refills), and
+# smoothed (half-way to each new reading).
+#   1. sensor.mains_water_temperature: survives restarts.
+#   2. Feeds input_number.dhw_cold_feed_temperature (dhw_hot_water_available.yaml: litres at 40 °C and
+#      % charge), to 0.1 °C (v5: helper step 0.5 -> 0.1, no more rounding to 0.5), after every qualifying
+#      draw, after every restart and whenever the helper is reset (it has 'initial: 14').
+#   3. Cold water safety (HSE L8: cold supply below 20 °C): normal notification if the water is still
+#      20 °C or warmer after 2 minutes of flow. Mainly a summer check.
+# v2 (4 Dec):
+#   4. Hot water energy stored: both cylinders' 'litres at 40 °C' x (40 - mains) x 1.163 Wh/L/K.
+#      Rises during reheats, falls with use: its long-term statistics give reheat and use energy per day.
+#   5. Shower heat: each master en-suite shower's litres x (40 - mains) x 1.163 Wh/L/K, plus the gas
+#      it took at an assumed 85 % hot water efficiency and its cost at the Octopus gas unit rate (v3).
+#      (Published with the Octopus entity ID masked as 'gas_meter_mprn': replace it with your own.)
+#   6. Frost: normal notification if the incoming main drops below 3 °C for 10 minutes.
+#   7. The meter's travel-time ratio and sound speed kept in long-term statistics (customize, no reflash).
+#   v6: hot water energy used today (state) and reheated today (attribute), from changes in energy stored.
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.utility_room_esp32_utility_room_water_draw_active
+        from: "on"
+        to: "off"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 60
+             and is_number(states('sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature')) }}
+    sensor:
+      - name: "Mains water temperature"
+        unique_id: mains_water_temperature_at_draws
+        default_entity_id: sensor.mains_water_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        icon: mdi:water-thermometer-outline
+        state: >-
+          {% set new = states('sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature') | float(0) %}
+          {% set old = (this.state | float(none)) if this is defined else none %}
+          {% if new < 2 or new > 25 %}{{ old if old is not none else none }}
+          {% elif old is none %}{{ new | round(1) }}
+          {% else %}{{ (old + 0.5 * (new - old)) | round(1) }}{% endif %}
+        attributes:
+          last_reading: "{{ states('sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature') }}"
+          last_draw_seconds: "{{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() | round(0) }}"
+          last_draw_end: "{{ now().isoformat(timespec='seconds') }}"
+
+  - sensor:
+      - name: "Hot water energy stored"
+        unique_id: dhw_hot_water_energy_stored_kwh
+        default_entity_id: sensor.hot_water_energy_stored
+        unit_of_measurement: "kWh"
+        device_class: energy_storage
+        state_class: measurement
+        icon: mdi:water-boiler
+        availability: >-
+          {{ is_number(states('sensor.left_cylinder_hot_water_available'))
+             and is_number(states('sensor.right_cylinder_hot_water_available'))
+             and is_number(states('input_number.dhw_cold_feed_temperature')) }}
+        state: >-
+          {% set tc = states('input_number.dhw_cold_feed_temperature') | float %}
+          {% set l40 = states('sensor.left_cylinder_hot_water_available') | float + states('sensor.right_cylinder_hot_water_available') | float %}
+          {{ (l40 * (40 - tc) * 0.001163) | round(2) }}
+        attributes:
+          litres_at_40: >-
+            {{ (states('sensor.left_cylinder_hot_water_available') | float(0) + states('sensor.right_cylinder_hot_water_available') | float(0)) | round(0) }}
+          cold_feed_c: "{{ states('input_number.dhw_cold_feed_temperature') }}"
+
+  - triggers:
+      - trigger: state
+        entity_id: sensor.shower_master_en_suite_last_usage
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ is_number(trigger.to_state.state) and trigger.to_state.state | float > 0
+             and is_number(states('input_number.dhw_cold_feed_temperature')) }}
+    sensor:
+      - name: "Master en-suite last shower heat"
+        unique_id: shower_master_en_suite_last_heat_kwh
+        default_entity_id: sensor.master_en_suite_last_shower_heat
+        unit_of_measurement: "kWh"
+        device_class: energy
+        icon: mdi:shower-head
+        state: >-
+          {% set litres = trigger.to_state.state | float * 1000 %}
+          {% set tc = states('input_number.dhw_cold_feed_temperature') | float %}
+          {{ (litres * (40 - tc) * 0.001163) | round(2) }}
+        attributes:
+          litres: "{{ (trigger.to_state.state | float * 1000) | round(0) }}"
+          cold_feed_c: "{{ states('input_number.dhw_cold_feed_temperature') }}"
+          mixed_c: 40
+          gas_kwh_at_85pc: >-
+            {{ ((trigger.to_state.state | float * 1000) * (40 - states('input_number.dhw_cold_feed_temperature') | float) * 0.001163 / 0.85) | round(2) }}
+          cost_gbp: >-
+            {% set rate = states('sensor.octopus_energy_gas_gas_meter_mprn_current_rate') %}
+            {% if is_number(rate) %}{{ ((trigger.to_state.state | float * 1000) * (40 - states('input_number.dhw_cold_feed_temperature') | float) * 0.001163 / 0.85 * rate | float) | round(2) }}{% else %}none{% endif %}
+          gas_rate_gbp_per_kwh: "{{ states('sensor.octopus_energy_gas_gas_meter_mprn_current_rate') }}"
+
+  # v6 (4 Dec): hot water energy used / reheated today, from the changes in "Hot water energy stored".
+  # 0.2 kWh hysteresis (about 6 L at 40 °C) so probe jitter isn't counted both ways; a change caused by a
+  # new cold feed value (not by water) is skipped. Both reset at midnight.
+  - triggers:
+      - trigger: state
+        entity_id: sensor.hot_water_energy_stored
+      - trigger: time
+        at: "00:00:00"
+        id: reset
+    sensor:
+      - name: "Hot water energy used today"
+        unique_id: dhw_hot_water_energy_used_today
+        default_entity_id: sensor.hot_water_energy_used_today
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        icon: mdi:water-minus
+        state: >-
+          {% set used = this.state | float(0) if this is defined and is_number(this.state) else 0 %}
+          {% set ref = this.attributes.get('ref') if this is defined and this.attributes is defined else none %}
+          {% set now_v = states('sensor.hot_water_energy_stored') %}
+          {% if trigger.id == 'reset' %}0
+          {% elif not is_number(now_v) or ref is none or not is_number(ref) %}{{ used }}
+          {% elif trigger.from_state is not none and trigger.from_state.attributes.get('cold_feed_c') != trigger.to_state.attributes.get('cold_feed_c') %}{{ used }}
+          {% elif (ref | float) - (now_v | float) >= 0.2 %}{{ (used + (ref | float) - (now_v | float)) | round(2) }}
+          {% else %}{{ used }}{% endif %}
+        attributes:
+          reheated_today: >-
+            {% set rh = this.attributes.get('reheated_today', 0) | float(0) if this is defined and this.attributes is defined else 0 %}
+            {% set ref = this.attributes.get('ref') if this is defined and this.attributes is defined else none %}
+            {% set now_v = states('sensor.hot_water_energy_stored') %}
+            {% if trigger.id == 'reset' %}0
+            {% elif not is_number(now_v) or ref is none or not is_number(ref) %}{{ rh }}
+            {% elif trigger.from_state is not none and trigger.from_state.attributes.get('cold_feed_c') != trigger.to_state.attributes.get('cold_feed_c') %}{{ rh }}
+            {% elif (now_v | float) - (ref | float) >= 0.2 %}{{ (rh + (now_v | float) - (ref | float)) | round(2) }}
+            {% else %}{{ rh }}{% endif %}
+          ref: >-
+            {% set ref = this.attributes.get('ref') if this is defined and this.attributes is defined else none %}
+            {% set now_v = states('sensor.hot_water_energy_stored') %}
+            {% if not is_number(now_v) %}{{ ref }}
+            {% elif ref is none or not is_number(ref) or trigger.id == 'reset' %}{{ now_v | float }}
+            {% elif trigger.from_state is not none and trigger.from_state.attributes.get('cold_feed_c') != trigger.to_state.attributes.get('cold_feed_c') %}{{ now_v | float }}
+            {% elif ((now_v | float) - (ref | float)) | abs >= 0.2 %}{{ now_v | float }}
+            {% else %}{{ ref }}{% endif %}
+
+automation:
+  - id: cold_mains_feed_dhw_cold_feed
+    alias: "Cold mains: set the cylinder cold feed temperature"
+    description: >-
+      Copies the mains water temperature (measured at the end of draws of 60 s or more) into
+      input_number.dhw_cold_feed_temperature, rounded to 0.5 °C, after each new value and after a restart.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.mains_water_temperature
+      - trigger: homeassistant
+        event: start
+      # v5: also put it back if the helper is reset (an Input numbers reload sets it to its initial 14)
+      - trigger: state
+        entity_id: input_number.dhw_cold_feed_temperature
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ is_number(states('sensor.mains_water_temperature'))
+             and (states('input_number.dhw_cold_feed_temperature') | float(0) - states('sensor.mains_water_temperature') | float(0)) | abs > 0.05 }}
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ trigger.platform == 'homeassistant' }}"
+        then:
+          - delay: "00:01:00"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.dhw_cold_feed_temperature
+        data:
+          value: >-
+            {{ ([4, ([25, states('sensor.mains_water_temperature') | float | round(1)] | min)] | max) }}
+
+  - id: cold_mains_l8_warm_supply
+    alias: "Cold mains: supply 20 °C or warmer (L8)"
+    description: "Normal notification if the cold supply is still at or above 20 °C after 2 minutes of flow."
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.utility_room_esp32_utility_room_water_draw_active
+        to: "on"
+        for: "00:02:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature
+        above: 19.9
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "🌡️ Cold mains supply is warm"
+          message: >-
+            Cold water is {{ states('sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature') }} °C after 2 minutes of flow.
+            Guidance (HSE L8) is below 20 °C. Usually summer; check again on a longer draw.
+
+  - id: cold_mains_frost
+    alias: "Cold mains: frost risk (below 3 °C)"
+    description: "Normal notification if the incoming main reads below 3 °C for 10 minutes."
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature
+        below: 3
+        for: "00:10:00"
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "❄️ Cold mains near freezing"
+          message: >-
+            The incoming main reads {{ states('sensor.utility_room_esp32_utility_room_utility_cold_mains_temperature') }} °C
+            (below 3 °C for 10 minutes). Check the stopcock area and any exposed pipe.
+
+homeassistant:
+  customize:
+    sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio:
+      state_class: measurement
+    sensor.utility_room_esp32_utility_room_meter_stats_fluid_sound_speed:
+      state_class: measurement
