@@ -18,6 +18,7 @@
 #      (Published with the Octopus entity ID masked as 'gas_meter_mprn': replace it with your own.)
 #   6. Frost: normal notification if the incoming main drops below 3 °C for 10 minutes.
 #   7. The meter's travel-time ratio and sound speed kept in long-term statistics (customize, no reflash).
+#   v7: signal quality kept in long-term statistics (customize).
 #   v6: hot water energy used today (state) and reheated today (attribute), from changes in energy stored.
 
 template:
@@ -222,4 +223,7 @@ homeassistant:
     sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio:
       state_class: measurement
     sensor.utility_room_esp32_utility_room_meter_stats_fluid_sound_speed:
+      state_class: measurement
+    # v7 (4 Dec): signal quality too, so the November-type drift can be traced beyond the 10-day history
+    sensor.utility_room_esp32_utility_room_meter_stats_signal_quality:
       state_class: measurement

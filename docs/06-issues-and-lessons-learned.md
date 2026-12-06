@@ -108,6 +108,12 @@ Each issue is written up as **symptom → cause → fix → evidence**. They are
 
 ---
 
+### 18. Shower water under-read for a week, then recovered (11-17 Nov 2026)
+**Symptom:** 30-50 % of the smart meter's daily total for a week; travel-time ratio 108-109 % in draws. **Cause:** an under-read inside the meter at shower flows; temperature, a trickle, condensation, handling and reverse flow ruled out; root cause open. **Fix:** none needed (recovered by itself); a long-draw health sensor and alarm (A047) now catch a repeat ([doc 08 §10](08-cold-water-temperature-and-cross-check.md#10-addendum-4-6-dec-2026-where-the-november-shortfall-was-a-long-draw-health-sensor-and-what-was-ruled-out)).
+
+### 19. Analysis output left in a public folder (4 Dec 2026)
+**Symptom:** analysis scripts wrote their results to `/config/www`, which Home Assistant serves at `/local/` **without a login**. **Fix:** files removed; published tools print to the terminal; anything that must be fetched goes in an unguessable folder and is deleted after reading ([smart-home-security-baseline](https://github.com/the-control-cabinet/smart-home-security-baseline)).
+
 ## D. Dashboard
 
 | # | Problem | Fix |

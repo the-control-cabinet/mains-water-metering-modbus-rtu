@@ -1,0 +1,142 @@
+# =========================================================
+# Water meter health: the TUF-2000M's travel-time ratio during long, fast draws
+# Home Assistant package: /config/packages/water_meter_health.yaml   Created 4 Dec 2026.
+#
+# Why: the meter's accuracy at shower flows is what drifted in November (it caught only ~30-50 % of
+# shower water on 11-17 Nov, then recovered by itself). Its own travel-time ratio in fast draws showed it:
+# 108-109 % then, 104.2-104.4 % on every day 24 Nov-4 Dec. At rest the ratio swings 102.7-106.5 % with
+# water temperature in the pipe, so only fast, settled flow is used:
+#   sampled every 30 s while a draw is running, at least 60 s into it, corrected flow >= 12 L/min;
+#   published at the end of the draw if there were at least 6 samples (3 min of fast flow).
+# Alert: a long-draw ratio above 106 % or below 102.5 % (out of the band it has held since 24 Nov).
+# v2 (4 Dec): the same long draws also give the mean sound speed and signal quality (attributes
+# last_sound, last_quality), so a future drift shows all three side by side.
+# v3 (5 Dec): last_samples only changes when a long draw is published (short draws no longer overwrite it with 0).
+# Reloads: Template entities, Automations.
+# =========================================================
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/30"
+        id: sample
+      - trigger: state
+        entity_id: binary_sensor.utility_room_esp32_utility_room_water_draw_active
+        from: "off"
+        to: "on"
+        id: start
+      - trigger: state
+        entity_id: binary_sensor.utility_room_esp32_utility_room_water_draw_active
+        from: "on"
+        to: "off"
+        id: end
+    sensor:
+      - name: "Water meter ratio in long draws"
+        unique_id: water_meter_ratio_long_draws
+        default_entity_id: sensor.water_meter_ratio_long_draws
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:waveform
+        state: >
+          {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+          {% set n = a.get('n', 0) | int(0) %}
+          {% set s = a.get('sum', 0) | float(0) %}
+          {% if trigger.id == 'end' and n >= 6 %}{{ (s / n) | round(2) }}
+          {% elif this is defined and is_number(this.state) %}{{ this.state }}
+          {% else %}{{ none }}{% endif %}
+        attributes:
+          n: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) %}{{ a.get('n', 0) | int(0) + 1 }}
+            {% else %}{{ a.get('n', 0) | int(0) }}{% endif %}
+          sum: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) %}{{ (a.get('sum', 0) | float(0) + r | float) | round(3) }}
+            {% else %}{{ a.get('sum', 0) | float(0) }}{% endif %}
+          sound_sum: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% set x = states('sensor.utility_room_esp32_utility_room_meter_stats_fluid_sound_speed') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) and is_number(x) %}{{ (a.get('sound_sum', 0) | float(0) + x | float) | round(2) }}
+            {% else %}{{ a.get('sound_sum', 0) | float(0) }}{% endif %}
+          sound_n: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% set x = states('sensor.utility_room_esp32_utility_room_meter_stats_fluid_sound_speed') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) and is_number(x) %}{{ a.get('sound_n', 0) | int(0) + 1 }}
+            {% else %}{{ a.get('sound_n', 0) | int(0) }}{% endif %}
+          last_sound: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set n = a.get('sound_n', 0) | int(0) %}
+            {{ (a.get('sound_sum', 0) | float(0) / n) | round(1) if trigger.id == 'end' and n >= 6 else a.get('last_sound', none) }}
+          quality_sum: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% set x = states('sensor.utility_room_esp32_utility_room_meter_stats_signal_quality') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) and is_number(x) %}{{ (a.get('quality_sum', 0) | float(0) + x | float) | round(2) }}
+            {% else %}{{ a.get('quality_sum', 0) | float(0) }}{% endif %}
+          quality_n: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set d = states.binary_sensor.utility_room_esp32_utility_room_water_draw_active %}
+            {% set f = states('sensor.utility_room_esp32_utility_room_mains_water_flow') | float(0) %}
+            {% set r = states('sensor.utility_room_esp32_utility_room_meter_stats_travel_time_ratio') %}
+            {% set x = states('sensor.utility_room_esp32_utility_room_meter_stats_signal_quality') %}
+            {% if trigger.id in ['start', 'end'] %}0
+            {% elif d is not none and d.state == 'on' and (now() - d.last_changed).total_seconds() >= 60
+                    and f >= 12 and is_number(r) and is_number(x) %}{{ a.get('quality_n', 0) | int(0) + 1 }}
+            {% else %}{{ a.get('quality_n', 0) | int(0) }}{% endif %}
+          last_quality: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {% set n = a.get('quality_n', 0) | int(0) %}
+            {{ (a.get('quality_sum', 0) | float(0) / n) | round(1) if trigger.id == 'end' and n >= 6 else a.get('last_quality', none) }}
+          last_samples: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {{ a.get('n', 0) | int(0) if trigger.id == 'end' and a.get('n', 0) | int(0) >= 6 else a.get('last_samples', none) }}
+          last_long_draw: >
+            {% set a = this.attributes if this is defined and this.attributes is defined else {} %}
+            {{ now().isoformat() if trigger.id == 'end' and a.get('n', 0) | int(0) >= 6 else a.get('last_long_draw', none) }}
+
+automation:
+  - id: water_meter_ratio_out_of_band
+    alias: "Water meter: ratio in long draws out of band"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.water_meter_ratio_long_draws
+        above: 106
+      - trigger: numeric_state
+        entity_id: sensor.water_meter_ratio_long_draws
+        below: 102.5
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "Water meter drifting"
+          message: >
+            Travel-time ratio over the last long draw: {{ states('sensor.water_meter_ratio_long_draws') }} %
+            ({{ state_attr('sensor.water_meter_ratio_long_draws', 'last_samples') }} samples; sound speed
+            {{ state_attr('sensor.water_meter_ratio_long_draws', 'last_sound') }} m/s, signal quality
+            {{ state_attr('sensor.water_meter_ratio_long_draws', 'last_quality') }}; it held 104.2-104.4 % / ~1411 m/s / Q 77-79
+            from 24 Nov). In November a rise to 108-109 % meant showers were under-read by half. Check the
+            daily cross-check against Yorkshire Water; if it persists, check the transducer gel and clamp.

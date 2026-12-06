@@ -101,3 +101,25 @@ Late November was **colder** (outdoor 1-4 °C) than mid-November (3-6 °C), yet 
 - A strap-on probe reads the mains only while water flows; take the value at the end of a draw, not at rest.
 - Home Assistant loads only `*.yaml` from a packages folder: a file saved without the extension is silently ignored.
 
+
+## 10. Addendum (4-6 Dec 2026): where the November shortfall was, a long-draw health sensor, and what was ruled out
+
+**Where the missing water was ([`tools/tufan.py`](../tools/tufan.py) to [`tufan7.py`](../tools/tufan7.py)).** Hour by hour against the smart meter, the shortfall on 11-17 Nov sat in the **shower-flow hours**: the meter caught only ~30-50 % of shower water while small draws and nights stayed close. So it was an under-read **inside the meter at fast flows**, not missing water.
+
+**Ruled out:**
+- **Temperature:** the colder late-November spell read correctly (§9).
+- **A continuous trickle** below the cut-off: nights stayed flat, and the error sat in shower hours.
+- **Condensation on the pipe:** after draws the cold main nears the dew point (lag the cold main), but humidity and dew point don't line up with the shortfall days.
+- **Air, handling, reverse flow:** the transducers weren't touched; the meter's own negative totaliser only grows from its zero offset (about −0.1 L/min at rest), no reverse draws.
+- The 11 Nov plumber visit (cylinders depressurised to fit the vessels, no outside work, stopcock untouched) sits at the start of the slide; it may have disturbed air or deposits in the pipe, but that isn't proven.
+- A master en-suite toilet that overflows into the bowl for 30-60 s after each flush is real water, but far too small to explain the gap (fill valve float on the to-do list).
+- The cause stays open, so the meter now watches itself:
+
+**The meter's own health in fast, settled flow ([`water_meter_health.yaml`](../config/homeassistant/water_meter_health.yaml)).** The travel-time ratio and sound speed swing with water temperature at rest (102.7 %, ~1,436 m/s at deep rest; 105-106.5 %, ~1,385 m/s just after a draw), so only long draws count: sampled every 30 s, at least 60 s into a draw, at 12 L/min or more, published at the end if there were 6+ samples. Since 24 Nov every long draw has read **104.2-104.4 %** (~1,411 m/s, quality 77-79); in November's bad week it was **108-109 %**. Alert (A047) above 106 % or below 102.5 %. v3 (5 Dec): `last_samples` no longer reset by short draws; on 6 Dec two showers published 104.0 and 104.15 % from 10 and 18 samples.
+
+**Dashboard:** the Water Stats card gains *Cold feed (after draw)* and *TT ratio (long draws)* ([`water-stats-card.yaml`](../config/dashboards/water-stats-card.yaml)). `cold_mains.yaml` v7 keeps the signal quality in long-term statistics too.
+
+**Lessons.**
+- Find the hours of the error before its cause: hour-by-hour against a reference put the gap in fast flow.
+- A meter's diagnostics are only comparable at like conditions; choose the window (long, fast, settled) before setting an alarm band.
+- Analysis scripts should print, not write into `/config/www`, which Home Assistant serves without a login.

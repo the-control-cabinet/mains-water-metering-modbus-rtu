@@ -121,6 +121,7 @@ flowchart LR
 | Signal quality in service | Q 83-88 %, travel-time ratio 102.9-104.3 % (autumn); **108-109 % during cold draws in November**, outside the ±3 % window ([doc 08](docs/08-cold-water-temperature-and-cross-check.md)) |
 | Smart-meter cross-check | 37-52 % of the smart meter 13-17 Nov, recovered 18-23 Nov with nothing touched, **1.02-1.12 (mean 1.054) 24-30 Nov**: not temperature-driven ([doc 08 §9](docs/08-cold-water-temperature-and-cross-check.md#9-addendum-4-dec-2026-the-cold-mains-probe-what-the-meter-error-really-followed-and-what-the-probe-feeds)) |
 | Cold mains temperature | **8.8-9.6 °C** at the end of draws (4 Dec), feeding the cylinders' hot water estimate, hot water energy and shower heat |
+| Meter health in long draws | **104.0-104.4 %** travel-time ratio, ~1,411 m/s, Q 77-79 since 24 Nov (108-109 % in November's under-read week); alarm outside 102.5-106 % ([doc 08 §10](docs/08-cold-water-temperature-and-cross-check.md#10-addendum-4-6-dec-2026-where-the-november-shortfall-was-a-long-draw-health-sensor-and-what-was-ruled-out)) |
 | Modbus reliability | 48/48 flow polls on time over 47 s after the timing fix; no parse failures |
 | Mains pressure | 3.0-4.0 bar (≈2.9-3.0 bar on November evenings, ~2.9 bar overnight); about 0.07 bar sag on small draws, **~0.5-0.6 bar at shower flows** (7-9 L/min). Calibrated at the pin (16 Nov, +0.025 bar) and span-checked against the 5.87 m height to the cylinder inlets (no span gain needed) |
 | Real showers measured | 140 L in about 9 min, 200 L in about 12 min (about 16 L/min) |
