@@ -11,6 +11,8 @@
 > **The short version:** the meter reads only **35-52 %** of the real flow on 22 mm copper, and stops rising altogether at about **20 L/min**. I tested it against marked buckets, mapped the error and corrected it on the ESP32 with an 8-point lookup table. Normal draws now agree with the bucket to **±3-5 %**. Every litre, every draw and every penny is visible in Home Assistant.
 >
 > **Latest (1 Dec 2026):** the meter can't see draws from an unvented cylinder while it sits above its pressure reducing valve's shut-off pressure; read the inlet pressure alongside it ([lesson 17](docs/06-issues-and-lessons-learned.md#17-the-meter-cant-see-draws-from-an-unvented-cylinders-expansion-vessel-1-dec-2026)).
+>
+> **Where it stands (9 Dec 2026):** running and calibrated: TUF-2000M corrected with an 8-point table, meter health (A047) in long draws, cold mains temperature live; night minimum flow 0.000 every night 29 Nov-9 Dec (no hidden leak); TUF factor recheck and board v2 flash due 10 Dec.
 
 ![Correction curve](docs/images/correction-curve.png)
 
