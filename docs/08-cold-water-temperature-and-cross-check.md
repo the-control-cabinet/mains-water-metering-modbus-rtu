@@ -123,3 +123,21 @@ Late November was **colder** (outdoor 1-4 °C) than mid-November (3-6 °C), yet 
 - Find the hours of the error before its cause: hour-by-hour against a reference put the gap in fast flow.
 - A meter's diagnostics are only comparable at like conditions; choose the window (long, fast, settled) before setting an alarm band.
 - Analysis scripts should print, not write into `/config/www`, which Home Assistant serves without a login.
+
+## 11. Addendum (10 Dec 2026): the site scale tried and reverted, and a watch on the ratio
+
+**The factor.** On 4 Dec, 24-30 Nov gave the meter 1.054× the water company's smart meter, so a 0.949 site scale was staged. On 10 Dec the water company had published nothing after 30 Nov (its integration had also stopped logging in on 9 Dec; re-authenticated). The recheck on the same days gave 0.948, so v2 was flashed at 12:17 with 0.949. Minutes later the refresh brought in 1-8 Dec:
+
+| Days | Meter ÷ water company |
+|---|---|
+| 24-30 Nov | 1.02-1.11 (≈5 % high) |
+| 1-8 Dec | 0.88-1.06, mean ≈0.95 (≈5 % low) |
+| 15 days together | 0.997 |
+
+The meter's own ratio (104.2-104.4 %) and sound speed (1410-1414 m/s) stayed flat across the swing, so its diagnostics don't explain it. **No constant factor is supported: v2.1 (12:26) runs with no site scale**, keeping the statistics changes. Some of the daily scatter is day-boundary alignment; flow below the ~0.4 L/min cut-off (a cistern fill valve trickling, for instance) varying week to week is a candidate. Refit after 3-4 weeks of paired days, with mains temperature.
+
+**A watch on the ratio.** Short draws on 10 Dec read 105.7 → 108.6 % and 1389 → 1346 m/s through the afternoon, the signature of the November under-read (108-109 %, ~1367 m/s). But each was a one-minute trickle, and the slow Modbus poll makes short-draw diagnostics unreliable; the A047 long-draw health sensor (showers) is the judge.
+
+**Lessons.**
+- Check a correction against fresh reference data before flashing it; one week's factor can flip the next week.
+- An integration that silently stops logging in looks like a supplier delay: check its status sensor first.

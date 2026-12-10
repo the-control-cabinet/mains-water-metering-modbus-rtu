@@ -8,6 +8,7 @@ Version numbers added 9 Dec 2026, assigned retroactively to each published updat
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.9.0] | 10 Dec | Batch 35: board v2.1 as flashed (statistics state classes in the firmware, reverse total fixed); 0.949 site scale tried and reverted (doc 08 §11). |
 | [0.8.0] | 9 Dec | Version numbers added; README where it stands (night minimum flow 0.000 every night 29 Nov-9 Dec). |
 | [0.7.0] | 6 Dec | Batch 29: November shortfall placed in the shower-flow hours, causes ruled out; `water_meter_health.yaml` v3 (alarm A047); lessons 18-19. |
 | [0.6.0] | 4 Dec | Batch 28: cold mains NTC live (GPIO4) and `cold_mains.yaml`; the November under-read wasn't temperature-driven. |

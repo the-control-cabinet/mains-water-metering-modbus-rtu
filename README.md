@@ -12,7 +12,7 @@
 >
 > **Latest (1 Dec 2026):** the meter can't see draws from an unvented cylinder while it sits above its pressure reducing valve's shut-off pressure; read the inlet pressure alongside it ([lesson 17](docs/06-issues-and-lessons-learned.md#17-the-meter-cant-see-draws-from-an-unvented-cylinders-expansion-vessel-1-dec-2026)).
 >
-> **Where it stands (9 Dec 2026):** running and calibrated: TUF-2000M corrected with an 8-point table, meter health (A047) in long draws, cold mains temperature live; night minimum flow 0.000 every night 29 Nov-9 Dec (no hidden leak); TUF factor recheck and board v2 flash due 10 Dec.
+> **Where it stands (10 Dec 2026):** running and calibrated: TUF-2000M with an 8-point table, board v2.1 (10 Dec); a 0.949 site scale against the water company was tried and reverted the same day (late Nov 5 % high, early Dec 5 % low, 15 days together 0.997: no constant factor yet, refit after 3-4 weeks); meter health (A047) in long draws, with short draws on 10 Dec showing a November-like ratio to confirm on showers; night minimum flow 0.000 every night 29 Nov-10 Dec.
 
 ![Correction curve](docs/images/correction-curve.png)
 
